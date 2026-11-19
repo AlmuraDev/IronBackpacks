@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:registered",
+      "value": "ironbackpacks:upgrade_damage_bar"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "M": "minecraft:bowl",
+    "S": "#c:strings",
+    "C": "ironbackpacks:upgrade_blank"
+  },
+  "pattern": [
+    "MSM",
+    "SCS",
+    "MSM"
+  ],
+  "result": {
+    "id": "ironbackpacks:upgrade_damage_bar"
+  }
+}

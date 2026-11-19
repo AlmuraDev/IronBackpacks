@@ -1,0 +1,8 @@
+{
+  "itemGroup.ironbackpacks": "Iron Backpacks",
+  "tooltip.ironbackpacks.upgrade.cost": "Kostet %s Upgrade-Points%s",
+  "tooltip.ironbackpacks.shift": "Halte Shift für mehr Info",
+  "tooltip.ironbackpacks.backpack.upgrade.used": "%s/%s Upgrade-Punkte benutzt.",
+  "key.ironbackpacks.open": "Öffne Rucksack",
+  "key.category.ironbackpacks.keys": "Iron Backpacks"
+}

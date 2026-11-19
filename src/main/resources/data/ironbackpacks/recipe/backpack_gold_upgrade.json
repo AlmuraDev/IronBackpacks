@@ -1,0 +1,17 @@
+{
+  "type": "ironbackpacks:backpack_tier",
+  "category": "equipment",
+  "key": {
+    "I": "#c:ingots/gold",
+    "B": "ironbackpacks:backpack_iron_upgrade",
+    "C": "ironbackpacks:upgrade_blank"
+  },
+  "pattern": [
+    "ICI",
+    "IBI",
+    "III"
+  ],
+  "result": {
+    "id": "ironbackpacks:backpack_gold_upgrade"
+  }
+}

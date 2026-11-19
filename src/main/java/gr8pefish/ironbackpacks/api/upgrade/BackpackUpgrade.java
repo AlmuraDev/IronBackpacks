@@ -1,112 +1,46 @@
 package gr8pefish.ironbackpacks.api.upgrade;
 
-import com.google.common.base.Preconditions;
-import com.google.common.collect.Sets;
-import gr8pefish.ironbackpacks.api.IronBackpacksAPI;
-import gr8pefish.ironbackpacks.api.ModifyMethod;
-import gr8pefish.ironbackpacks.api.backpack.BackpackInfo;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.registries.IForgeRegistryEntry;
-import org.apache.commons.lang3.builder.ToStringBuilder;
+import gr8pefish.ironbackpacks.IronBackpacks;
+import net.minecraft.resources.Identifier;
 
-import javax.annotation.Nonnegative;
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
-import java.util.Set;
+import java.util.List;
 
-public class BackpackUpgrade extends IForgeRegistryEntry.Impl<BackpackUpgrade> {
+/**
+ * An upgrade a backpack can have put on in an anvil. Each is its own item, {@code ironbackpacks:upgrade_<path>}; a backpack keeps the
+ * ids of its upgrades ({@code ironbackpacks:lock}), as 1.12 did.
+ *
+ * @param identifier      its id, as 1.12 saved it
+ * @param applicationCost the upgrade points it takes up (the extra upgrade point gives one back)
+ * @param minimumTier     the lowest backpack tier it goes on (0 = basic)
+ */
+public record BackpackUpgrade(Identifier identifier, int applicationCost, int minimumTier) {
 
-    private final ResourceLocation identifier;
-    private final int applicationCost;
-    private final int minimumTier;
-    private final Set<BackpackUpgrade> conflicting;
-    private int maxApplications = 1;
+    public static final BackpackUpgrade DAMAGE_BAR = new BackpackUpgrade(id("damage_bar"), 1, 0);
+    public static final BackpackUpgrade LOCK = new BackpackUpgrade(id("lock"), 1, 0);
+    public static final BackpackUpgrade EXTRA_UPGRADE = new BackpackUpgrade(id("extra_upgrade"), -1, 0);
+    public static final BackpackUpgrade EVERLASTING = new BackpackUpgrade(id("everlasting"), 4, 1);
 
-    public BackpackUpgrade(@Nonnull ResourceLocation identifier, int applicationCost, @Nonnegative int minimumTier) {
-        Preconditions.checkNotNull(identifier, "Identifier cannot be null");
-        Preconditions.checkArgument(minimumTier >= 0, "Minimum tier cannot be negative");
+    /** Every upgrade, in the order the creative tab shows them */
+    public static final List<BackpackUpgrade> ALL = List.of(DAMAGE_BAR, LOCK, EXTRA_UPGRADE, EVERLASTING);
 
-        this.applicationCost = applicationCost;
-        this.minimumTier = minimumTier;
-        this.identifier = identifier;
-        this.conflicting = Sets.newHashSet();
-
-        setRegistryName(identifier);
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(IronBackpacks.MODID, path);
     }
 
     /**
-     * Called during valid points where the player's inventory has been modified. Adjust your logic according to the
-     * ModifyMethod.
-     *
-     * @param method       - How the inventory was modified
-     * @param stack        - The stack that was modified
-     * @param player       - The player who's inventory was modified
-     * @param backpackInfo - All data relevant to the active backpack
+     * @return its item's path, as {@code upgrade_lock}
      */
-    public void onInventory(@Nonnull ModifyMethod method, @Nonnull ItemStack stack, @Nonnull EntityPlayer player, @Nonnull BackpackInfo backpackInfo) {
-        // No-op
+    public String itemPath() {
+        return "upgrade_" + identifier.getPath();
     }
 
-    public final int getApplicationCost() {
-        return applicationCost;
-    }
-
-    @Nonnegative
-    public final int getMinimumTier() {
-        return minimumTier;
-    }
-
-    @Nonnull
-    public ResourceLocation getIdentifier() {
-        return identifier;
-    }
-
-    public boolean isConflicting(@Nullable BackpackUpgrade backpackUpgrade) {
-        return backpackUpgrade == null || conflicting.contains(backpackUpgrade);
-    }
-
-    @Nonnull
-    public BackpackUpgrade addConflicting(@Nonnull BackpackUpgrade backpackUpgrade) {
-        Preconditions.checkNotNull(backpackUpgrade, "BackpackUpgrade cannot be null");
-
-        conflicting.add(backpackUpgrade);
-        return this;
-    }
-
-    public BackpackUpgrade withMaxApplications(int maxApplications) {
-        this.maxApplications = maxApplications;
-        return this;
-    }
-
-    public int getMaxApplications() {
-        return maxApplications;
-    }
-
-    public boolean isNull() {
-        return getIdentifier().equals(IronBackpacksAPI.NULL);
-    }
-
-    @Override
-    public String toString() {
-        return new ToStringBuilder(this)
-                .append("identifier", identifier)
-                .toString();
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof BackpackUpgrade)) return false;
-
-        BackpackUpgrade that = (BackpackUpgrade) o;
-
-        return identifier.equals(that.identifier);
-    }
-
-    @Override
-    public int hashCode() {
-        return identifier.hashCode();
+    /**
+     * @return the upgrade with this id, or null
+     */
+    public static BackpackUpgrade byId(Identifier identifier) {
+        for (BackpackUpgrade upgrade : ALL)
+            if (upgrade.identifier.equals(identifier))
+                return upgrade;
+        return null;
     }
 }

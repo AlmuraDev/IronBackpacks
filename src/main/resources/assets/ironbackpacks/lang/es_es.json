@@ -1,0 +1,8 @@
+{
+  "itemGroup.ironbackpacks": "Hierro Mochilas",
+  "tooltip.ironbackpacks.upgrade.cost": "Costos% d punto de actualización% s",
+  "tooltip.ironbackpacks.shift": "cambio Hold para obtener más información.",
+  "tooltip.ironbackpacks.backpack.upgrade.used": "% d /% d actualizar puntos utilizados.",
+  "key.ironbackpacks.open": "Abrir Mochila",
+  "key.category.ironbackpacks.keys": "Hierro Mochilas"
+}

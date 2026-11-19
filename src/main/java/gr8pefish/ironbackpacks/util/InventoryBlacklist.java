@@ -1,122 +1,70 @@
 package gr8pefish.ironbackpacks.util;
 
-import com.google.common.collect.Sets;
-import com.google.gson.*;
-import com.google.gson.annotations.JsonAdapter;
-import com.google.gson.reflect.TypeToken;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import gr8pefish.ironbackpacks.IronBackpacks;
-import gr8pefish.ironbackpacks.api.IronBackpacksAPI;
-import gr8pefish.ironbackpacks.api.blacklist.IInventoryBlacklist;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.common.util.EnumHelper;
-import net.minecraftforge.fml.common.Loader;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
-import net.minecraftforge.oredict.OreDictionary;
+import gr8pefish.ironbackpacks.core.ModTags;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.fml.loading.FMLPaths;
 
-import javax.annotation.Nonnull;
-import java.io.File;
-import java.lang.reflect.Field;
-import java.lang.reflect.Type;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
-public class InventoryBlacklist implements IInventoryBlacklist {
+/**
+ * What can't go in a backpack: the {@code ironbackpacks:blacklisted} item tag, and the items in config/ironbackpacks/blacklist.json
+ * ({@code itemBlacklist}, as 1.12 wrote it). 1.12's metadata and NBT keys have no meaning on 26.3, so they are ignored.
+ */
+public final class InventoryBlacklist {
 
-    public static final InventoryBlacklist INSTANCE = new InventoryBlacklist();
-
-    private final Set<ItemPair> itemBlacklist;
-    private final Set<String> nbtBlacklist;
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final Set<Identifier> ITEMS = ConcurrentHashMap.newKeySet();
 
     private InventoryBlacklist() {
-        this.itemBlacklist = Sets.newHashSet();
-        this.nbtBlacklist = Sets.newHashSet();
     }
 
-    @Override
-    public void blacklist(@Nonnull ItemStack stack) {
-        ItemPair pair = new ItemPair(stack.getItem(), stack.getItemDamage());
-        if (!itemBlacklist.contains(pair))
-            itemBlacklist.add(pair);
-    }
-
-    @Override
-    public void blacklist(@Nonnull String tagKey) {
-        if (!nbtBlacklist.contains(tagKey))
-            nbtBlacklist.add(tagKey);
-    }
-
-    @Override
-    public boolean isBlacklisted(@Nonnull ItemStack stack) {
-        for (ItemPair pair : itemBlacklist)
-            if (pair.getItem() == stack.getItem())
-                if (pair.getMeta() == stack.getItemDamage() || pair.getMeta() == OreDictionary.WILDCARD_VALUE)
-                    return true;
-
-        NBTTagCompound tag = stack.getTagCompound();
-        if (tag == null || tag.hasNoTags())
+    public static boolean isBlacklisted(ItemStack stack) {
+        if (stack.isEmpty())
             return false;
-
-        for (String key : nbtBlacklist) {
-            if (tag.hasKey(key))
-                return true; // Short circuit if main tag has key
-
-            String[] subTags = key.split("\\."); // Allow sub tags defined as `foo.bar` to look for a
-            for (String subTag : subTags) {
-                if (tag.hasNoTags() || tag.getTagId(subTag) != 10)
-                    return tag.hasKey(subTag);
-
-                tag = tag.getCompoundTag(subTag);
-            }
-        }
-
-        return false;
+        return stack.is(ModTags.BLACKLISTED) || !ITEMS.isEmpty() && ITEMS.contains(BuiltInRegistries.ITEM.getKey(stack.getItem()));
     }
 
-    public static void initBlacklist() {
-        File jsonConfig = new File(Loader.instance().getConfigDir(), IronBackpacks.MODID + File.separator + "blacklist.json");
-        InventoryBlacklist blacklist = JsonUtil.fromJson(TypeToken.get(InventoryBlacklist.class), jsonConfig, new InventoryBlacklist());
-
-        INSTANCE.itemBlacklist.addAll(blacklist.itemBlacklist);
-        INSTANCE.nbtBlacklist.addAll(blacklist.nbtBlacklist);
-
+    public static void load() {
+        Path file = FMLPaths.CONFIGDIR.get().resolve(IronBackpacks.MODID).resolve("blacklist.json");
         try {
-            Field inventoryBlacklist = IronBackpacksAPI.class.getDeclaredField("INVENTORY_BLACKLIST");
-            EnumHelper.setFailsafeFieldValue(inventoryBlacklist, null, INSTANCE);
+            if (!Files.exists(file)) {
+                Files.createDirectories(file.getParent());
+                JsonObject empty = new JsonObject();
+                empty.add("itemBlacklist", new com.google.gson.JsonArray());
+                try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
+                    GSON.toJson(empty, writer);
+                }
+                return;
+            }
+            try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                JsonObject json = GSON.fromJson(reader, JsonObject.class);
+                if (json == null || !json.has("itemBlacklist"))
+                    return;
+                for (JsonElement entry : json.getAsJsonArray("itemBlacklist")) {
+                    // 1.12 wrote {"item": "<id>", "meta": <n>}; a bare id is taken too
+                    String id = entry.isJsonObject() ? entry.getAsJsonObject().get("item").getAsString() : entry.getAsString();
+                    Identifier parsed = Identifier.tryParse(id);
+                    if (parsed != null)
+                        ITEMS.add(parsed);
+                    else
+                        IronBackpacks.LOGGER.warn("Ignoring {} in {}: not an item id", id, file);
+                }
+            }
         } catch (Exception e) {
-            IronBackpacks.LOGGER.error("Error setting blacklist instance for API usage.");
-        }
-    }
-
-    public static class ItemPair {
-        @JsonAdapter(Serializer.class)
-        private final Item item;
-        private final int meta;
-
-        public ItemPair(Item item, int meta) {
-            this.item = item;
-            this.meta = meta;
-        }
-
-        public Item getItem() {
-            return item;
-        }
-
-        public int getMeta() {
-            return meta;
-        }
-
-        public static class Serializer implements JsonSerializer<Item>, JsonDeserializer<Item> {
-            @Override
-            public Item deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context) throws JsonParseException {
-                return ForgeRegistries.ITEMS.getValue(new ResourceLocation(json.getAsString()));
-            }
-
-            @Override
-            public JsonElement serialize(Item src, Type typeOfSrc, JsonSerializationContext context) {
-                return new JsonPrimitive(src.getRegistryName().toString());
-            }
+            IronBackpacks.LOGGER.error("Couldn't read {}", file, e);
         }
     }
 }

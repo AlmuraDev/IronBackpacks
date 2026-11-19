@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:registered",
+      "value": "ironbackpacks:upgrade_lock"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "M": "#c:ingots/gold",
+    "S": "#c:strings",
+    "C": "ironbackpacks:upgrade_blank"
+  },
+  "pattern": [
+    "MSM",
+    "SCS",
+    "MSM"
+  ],
+  "result": {
+    "id": "ironbackpacks:upgrade_lock"
+  }
+}

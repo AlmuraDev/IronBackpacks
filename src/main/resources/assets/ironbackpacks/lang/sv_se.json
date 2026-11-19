@@ -1,0 +1,8 @@
+{
+  "itemGroup.ironbackpacks": "Järn Ryggsäckar",
+  "tooltip.ironbackpacks.upgrade.cost": "Kostnader% d uppgradering punkt% s",
+  "tooltip.ironbackpacks.shift": "Håll skifte för mer info.",
+  "tooltip.ironbackpacks.backpack.upgrade.used": "% d /% d uppgradering poäng används.",
+  "key.ironbackpacks.open": "Öppna Ryggsäck",
+  "key.category.ironbackpacks.keys": "Järn Ryggsäckar"
+}

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_dye",
+  "dye": "#minecraft:dyes",
+  "group": "dyed_backpack",
+  "result": {
+    "id": "ironbackpacks:backpack_gold_upgrade"
+  },
+  "target": "ironbackpacks:backpack_gold_upgrade"
+}

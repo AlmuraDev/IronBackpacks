@@ -1,0 +1,11 @@
+{
+  "values": [
+    "ironbackpacks:backpack_basic",
+    "ironbackpacks:backpack_iron_storage",
+    "ironbackpacks:backpack_iron_upgrade",
+    "ironbackpacks:backpack_gold_storage",
+    "ironbackpacks:backpack_gold_upgrade",
+    "ironbackpacks:backpack_diamond_storage",
+    "ironbackpacks:backpack_diamond_upgrade"
+  ]
+}

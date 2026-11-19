@@ -1,47 +1,101 @@
 package gr8pefish.ironbackpacks.core.recipe;
 
-import gr8pefish.ironbackpacks.IronBackpacks;
-import gr8pefish.ironbackpacks.api.IronBackpacksAPI;
-import gr8pefish.ironbackpacks.api.backpack.BackpackInfo;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import gr8pefish.ironbackpacks.api.backpack.IBackpack;
-import gr8pefish.ironbackpacks.api.backpack.variant.BackpackSpecialty;
-import gr8pefish.ironbackpacks.api.backpack.variant.BackpackType;
-import net.minecraft.inventory.InventoryCrafting;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.oredict.ShapedOreRecipe;
+import gr8pefish.ironbackpacks.core.ModRecipeSerializers;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.NormalCraftingRecipe;
+import net.minecraft.world.item.crafting.PlacementInfo;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.ShapedRecipePattern;
+import net.minecraft.world.item.crafting.TransmuteRecipe;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
+import net.minecraft.world.level.Level;
 
-import javax.annotation.Nonnull;
+import java.util.List;
+import java.util.Optional;
 
-public class BackpackTierRecipe extends ShapedOreRecipe {
+/**
+ * A shaped recipe that makes a backpack of the next tier from one in the grid, which keeps all it had: its items, upgrades, owner,
+ * colour and name (as 1.12's did).
+ */
+public class BackpackTierRecipe extends NormalCraftingRecipe {
 
-    private final BackpackType resultType;
-    private final BackpackSpecialty resultSpecialty;
+    public static final MapCodec<BackpackTierRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(
+            i -> i.group(
+                    Recipe.CommonInfo.MAP_CODEC.forGetter(o -> o.commonInfo),
+                    CraftingRecipe.CraftingBookInfo.MAP_CODEC.forGetter(o -> o.bookInfo),
+                    ShapedRecipePattern.MAP_CODEC.forGetter(o -> o.pattern),
+                    ItemStackTemplate.CODEC.fieldOf("result").forGetter(o -> o.result)
+            ).apply(i, BackpackTierRecipe::new));
+    public static final StreamCodec<RegistryFriendlyByteBuf, BackpackTierRecipe> STREAM_CODEC = StreamCodec.composite(
+            Recipe.CommonInfo.STREAM_CODEC, o -> o.commonInfo,
+            CraftingRecipe.CraftingBookInfo.STREAM_CODEC, o -> o.bookInfo,
+            ShapedRecipePattern.STREAM_CODEC, o -> o.pattern,
+            ItemStackTemplate.STREAM_CODEC, o -> o.result,
+            BackpackTierRecipe::new);
 
-    public BackpackTierRecipe(@Nonnull BackpackType resultType, @Nonnull BackpackSpecialty resultSpecialty, Object... recipe) {
-        super(new ResourceLocation(IronBackpacks.MODID, "tier"), IronBackpacksAPI.getStack(resultType, resultSpecialty), recipe);
+    private final ShapedRecipePattern pattern;
+    private final ItemStackTemplate result;
 
-        this.resultType = resultType;
-        this.resultSpecialty = resultSpecialty;
+    public BackpackTierRecipe(Recipe.CommonInfo commonInfo, CraftingRecipe.CraftingBookInfo bookInfo, ShapedRecipePattern pattern, ItemStackTemplate result) {
+        super(commonInfo, bookInfo);
+        this.pattern = pattern;
+        this.result = result;
     }
 
-    @Nonnull
+    public ShapedRecipePattern getPattern() {
+        return pattern;
+    }
+
+    public ItemStackTemplate getResult() {
+        return result;
+    }
+
     @Override
-    public ItemStack getCraftingResult(@Nonnull InventoryCrafting matrix) {
-        ItemStack backpack = matrix.getStackInRowAndColumn(1, 1);
-        if (!(backpack.getItem() instanceof IBackpack))
-            return super.getCraftingResult(matrix);
-
-        ItemStack upgraded = getRecipeOutput().copy();
-        BackpackInfo upgradedInfo = BackpackInfo.upgradeTo(((IBackpack) backpack.getItem()).getBackpackInfo(backpack), getResultType(), getResultSpecialty());
-        return IronBackpacksAPI.applyPackInfo(upgraded, upgradedInfo);
+    public RecipeSerializer<BackpackTierRecipe> getSerializer() {
+        return ModRecipeSerializers.BACKPACK_TIER.get();
     }
 
-    public BackpackType getResultType() {
-        return resultType;
+    @Override
+    protected PlacementInfo createPlacementInfo() {
+        return PlacementInfo.createFromOptionals(this.pattern.ingredients());
     }
 
-    public BackpackSpecialty getResultSpecialty() {
-        return resultSpecialty;
+    @Override
+    public boolean matches(CraftingInput input, Level level) {
+        return this.pattern.matches(input);
+    }
+
+    @Override
+    public ItemStack assemble(CraftingInput input) {
+        for (int slot = 0; slot < input.size(); slot++) {
+            ItemStack stack = input.getItem(slot);
+            if (stack.getItem() instanceof IBackpack)
+                return TransmuteRecipe.createWithOriginalComponents(this.result, stack);
+        }
+        return this.result.create();
+    }
+
+    @Override
+    public List<RecipeDisplay> display() {
+        return List.of(new ShapedCraftingRecipeDisplay(this.pattern.width(), this.pattern.height(),
+                this.pattern.ingredients().stream().map(e -> e.map(Ingredient::display).orElse(SlotDisplay.Empty.INSTANCE)).toList(),
+                new SlotDisplay.ItemStackSlotDisplay(this.result), new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)));
+    }
+
+    public List<Optional<Ingredient>> getIngredients() {
+        return this.pattern.ingredients();
     }
 }

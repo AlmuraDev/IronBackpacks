@@ -1,99 +1,48 @@
 package gr8pefish.ironbackpacks.api.backpack.variant;
 
-import com.google.common.base.Preconditions;
-import gr8pefish.ironbackpacks.IronBackpacks;
-import net.minecraft.util.ResourceLocation;
-
-import javax.annotation.Nonnegative;
-import javax.annotation.Nonnull;
-import java.util.Objects;
+import java.util.List;
 
 /**
- * Class to hold the variant of a backpack.
- *
- * Each variant is determined by the backpackType and backpackSpecialty.
- * Using this data, the maxUpgradePoints, backpackSize, and identifier are constructed.
- * There is only one of each variant (e.g. IRON_STORAGE).
+ * A backpack as made: its tier and specialty. Each variant is its own item, {@code ironbackpacks:backpack_<tier>[_<specialty>]}.
  */
-public class BackpackVariant {
+public record BackpackVariant(BackpackType type, BackpackSpecialty specialty) {
 
-    // Fields
+    public static final BackpackVariant BASIC = new BackpackVariant(BackpackType.BASIC, BackpackSpecialty.NONE);
+    public static final BackpackVariant IRON_STORAGE = new BackpackVariant(BackpackType.IRON, BackpackSpecialty.STORAGE);
+    public static final BackpackVariant IRON_UPGRADE = new BackpackVariant(BackpackType.IRON, BackpackSpecialty.UPGRADE);
+    public static final BackpackVariant GOLD_STORAGE = new BackpackVariant(BackpackType.GOLD, BackpackSpecialty.STORAGE);
+    public static final BackpackVariant GOLD_UPGRADE = new BackpackVariant(BackpackType.GOLD, BackpackSpecialty.UPGRADE);
+    public static final BackpackVariant DIAMOND_STORAGE = new BackpackVariant(BackpackType.DIAMOND, BackpackSpecialty.STORAGE);
+    public static final BackpackVariant DIAMOND_UPGRADE = new BackpackVariant(BackpackType.DIAMOND, BackpackSpecialty.UPGRADE);
 
-    @Nonnull
-    private final BackpackType backpackType;
-    @Nonnull
-    private final BackpackSpecialty backpackSpecialty;
-    @Nonnull
-    private final BackpackSize backpackSize; //This is with the backpackSpecialty modifying it
-    @Nonnegative
-    private final int maxUpgradePoints; //This is with the backpackSpecialty modifying it
-    @Nonnull
-    private final ResourceLocation identifier; //TODO: will be used for serialization once implemented
+    /** Every variant, by tier */
+    public static final List<BackpackVariant> ALL = List.of(BASIC, IRON_STORAGE, IRON_UPGRADE, GOLD_STORAGE, GOLD_UPGRADE, DIAMOND_STORAGE,
+            DIAMOND_UPGRADE);
 
-    // Constructor
-
-    public BackpackVariant(@Nonnull BackpackType type, @Nonnull BackpackSpecialty backpackSpecialty) {
-        Preconditions.checkNotNull(type, "Type cannot be null");
-        Preconditions.checkNotNull(backpackSpecialty, "Specialty cannot be null");
-
-        this.backpackType = type;
-        this.maxUpgradePoints = type.applyDefaultUpgradePointModifierFromBackpackSpecialty(backpackSpecialty);
-        this.backpackSpecialty = backpackSpecialty;
-        this.backpackSize = type.getBaseBackpackSize().applyDefaultSizeModifierFromBackpackSpecialty(backpackSpecialty);
-
-        //Generate a unique identifier from the backpackType and backpackSpecialty, ends up looking like: "ironbackpacks:variant_iron_storage"
-        this.identifier = new ResourceLocation(IronBackpacks.MODID, "variant_" + type.getIdentifier().getResourcePath() + "_" + backpackSpecialty.getName());
-
+    public BackpackSize size() {
+        return type.size(specialty);
     }
 
-    // Getters (No setters as all the fields are final)
-
-    @Nonnull
-    public BackpackType getBackpackType() {
-        return backpackType;
+    public int maxUpgradePoints() {
+        return type.maxUpgradePoints(specialty);
     }
 
-    @Nonnull
-    public BackpackSpecialty getBackpackSpecialty() {
-        return backpackSpecialty;
+    /**
+     * @return its item's path, as {@code backpack_iron_storage}
+     */
+    public String itemPath() {
+        String path = "backpack_" + type.identifier().getPath();
+        return specialty == BackpackSpecialty.NONE ? path : path + "_" + specialty.getName();
     }
 
-    @Nonnull
-    public BackpackSize getBackpackSize() {
-        return backpackSize;
+    /**
+     * @return the variant 1.12 saved as this type and specialty, or null when there is none
+     */
+    public static BackpackVariant byLegacy(String type, String specialty) {
+        for (BackpackVariant variant : ALL)
+            if (variant.type.identifier().toString().equals(type) && (variant.specialty == BackpackSpecialty.byName(specialty)
+                    || !variant.type.hasSpecialties()))
+                return variant;
+        return null;
     }
-
-    @Nonnegative
-    public int getMaxUpgradePoints() {
-        return maxUpgradePoints;
-    }
-
-    @Nonnull
-    public ResourceLocation getIdentifier() {
-        return identifier;
-    }
-
-    // Overrides
-
-    //Override for HashMap in BackpackInvImpl so that changing the inventory (and therefore the nbt value of the key/this) doesn't make map.containsKey() fail
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        BackpackVariant that = (BackpackVariant) o;
-        return Objects.equals(identifier, that.identifier);
-    }
-
-    //Only care about the identifier for uniqueness, so just hash that
-    @Override
-    public int hashCode() {
-        return Objects.hash(identifier);
-    }
-
-    //Convenience method for printing
-    @Override
-    public String toString() {
-        return "TYPE: " + backpackType + " --- SPECIALTY: " + backpackSpecialty + " --- UPGRADE POINTS: " + maxUpgradePoints + " --- SIZE: " + backpackSize + " --- IDENTIFIER: " + identifier.toString();
-    }
-
 }

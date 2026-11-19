@@ -1,0 +1,17 @@
+{
+  "type": "ironbackpacks:backpack_tier",
+  "category": "equipment",
+  "key": {
+    "I": "#c:ingots/gold",
+    "B": "ironbackpacks:backpack_iron_storage",
+    "C": "#c:chests/wooden"
+  },
+  "pattern": [
+    "ICI",
+    "IBI",
+    "III"
+  ],
+  "result": {
+    "id": "ironbackpacks:backpack_gold_storage"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "ironbackpacks:backpack_tier",
+  "category": "equipment",
+  "key": {
+    "D": "#c:gems/diamond",
+    "B": "ironbackpacks:backpack_gold_upgrade",
+    "C": "ironbackpacks:upgrade_blank"
+  },
+  "pattern": [
+    "DDD",
+    "CBC",
+    "DDD"
+  ],
+  "result": {
+    "id": "ironbackpacks:backpack_diamond_upgrade"
+  }
+}
