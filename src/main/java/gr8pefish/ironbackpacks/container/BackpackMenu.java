@@ -8,11 +8,12 @@ import gr8pefish.ironbackpacks.api.upgrade.BackpackUpgrade;
 import gr8pefish.ironbackpacks.core.ModMenus;
 import gr8pefish.ironbackpacks.core.ModSounds;
 import gr8pefish.ironbackpacks.util.InventoryBlacklist;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -70,7 +71,7 @@ public class BackpackMenu extends AbstractContainerMenu {
         int x = 1 + this.getContainerInvXOffset();
         int y = 1 + BORDER_TOP;
         for (int i = 0; i < size; i++) {
-            this.addSlot(new Slot(this.contents, i, x + (i % this.columns) * 18, y + (i / this.columns) * 18) {
+            this.addSlot(new Slot(this.contents, i, x + (i % this.columns) * 18, y + (i / this.columns) * 18, Slot.Section.CONTAINER) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return canHold(stack);
@@ -90,7 +91,7 @@ public class BackpackMenu extends AbstractContainerMenu {
 
     private Slot playerSlot(Inventory inventory, int index, int x, int y) {
         boolean locked = index == this.backpackSlot;
-        return new Slot(inventory, index, x, y) {
+        return new Slot(inventory, index, x, y, index < 9 ? Slot.Section.HOTBAR : Slot.Section.INVENTORY) {
             @Override
             public boolean mayPickup(Player player) {
                 return !locked;
@@ -132,11 +133,25 @@ public class BackpackMenu extends AbstractContainerMenu {
 
         int size = variant.size().totalSize();
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.BACKPACK_OPEN.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-        player.openMenu(new SimpleMenuProvider((windowId, inventory, p) -> new BackpackMenu(windowId, inventory, slot, size), stack.getHoverName()),
-                buffer -> {
-                    buffer.writeVarInt(slot);
-                    buffer.writeVarInt(size);
-                });
+        Component title = stack.getHoverName();
+        // The client builds its copy of the menu from the slot and size written here (see ModMenus)
+        player.openMenu(new MenuProvider() {
+            @Override
+            public Component getDisplayName() {
+                return title;
+            }
+
+            @Override
+            public AbstractContainerMenu createMenu(int windowId, Inventory inventory, Player p) {
+                return new BackpackMenu(windowId, inventory, slot, size);
+            }
+
+            @Override
+            public void writeClientSideData(ServerPlayer target, AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+                buffer.writeVarInt(slot);
+                buffer.writeVarInt(size);
+            }
+        });
         return true;
     }
 

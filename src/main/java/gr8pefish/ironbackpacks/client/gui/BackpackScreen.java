@@ -3,8 +3,8 @@ package gr8pefish.ironbackpacks.client.gui;
 import gr8pefish.ironbackpacks.IronBackpacks;
 import gr8pefish.ironbackpacks.container.BackpackMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -25,15 +25,15 @@ public class BackpackScreen extends AbstractContainerScreen<BackpackMenu> {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.text(this.font, this.title, BackpackMenu.BORDER_SIDE + 1, 6, LABEL_COLOR, false);
         graphics.text(this.font, this.playerInventoryTitle, this.menu.getPlayerInvXOffset() + 1,
                 BackpackMenu.BORDER_TOP + this.menu.getContainerInvHeight() + 3, LABEL_COLOR, false);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTicks);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
 
         int x = this.leftPos;
         int y = this.topPos;
@@ -97,6 +97,6 @@ public class BackpackScreen extends AbstractContainerScreen<BackpackMenu> {
 
     private static void quad(GuiGraphicsExtractor graphics, int x, int y, int u, int v, int width, int height) {
         if (width > 0 && height > 0)
-            graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, u, v, width, height, TEXTURE_SIZE, TEXTURE_SIZE);
+            graphics.blit(GuiPipeline.TEXTURED, TEXTURE, x, y, u, v, width, height, TEXTURE_SIZE, TEXTURE_SIZE);
     }
 }
